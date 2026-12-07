@@ -47,3 +47,48 @@ jobs:
       run: bin/setup
     - name: Run tests
       run: bundle exec rake
+
+  spec-jest:
+    name: Jest Specs
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: manageiq/postgresql:16-el10
+        env:
+          POSTGRESQL_USER: root
+          POSTGRESQL_PASSWORD: smartvm
+          POSTGRESQL_DATABASE: vmdb_test
+        options: "--health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 5"
+        ports:
+        - 5432:5432
+    env:
+      PGHOST: localhost
+      PGPASSWORD: smartvm
+    steps:
+    - uses: actions/checkout@v7
+    - name: Set up system
+      run: bin/before_install
+    - name: Set up Ruby
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: '3.3'
+        bundler-cache: true
+      timeout-minutes: 30
+    - name: Prepare plugin (clones core into spec/manageiq)
+      run: bin/setup
+    - name: Locate manageiq-ui-classic gem
+      run: |
+        UI_CLASSIC_PATH="$(bundle info manageiq-ui-classic --path)"
+        echo "UI_CLASSIC_PATH=$UI_CLASSIC_PATH" >> "$GITHUB_ENV"
+        echo "NODE_VERSION=$(jq -r .engines.node "$UI_CLASSIC_PATH/package.json")" >> "$GITHUB_ENV"
+    - name: Set up Node
+      uses: actions/setup-node@v7
+      with:
+        node-version: "${{ env.NODE_VERSION }}"
+        registry-url: https://npm.manageiq.org/
+    - name: Install UI Classic JS dependencies
+      run: yarn --cwd "$UI_CLASSIC_PATH" --immutable
+    - name: Generate webpack paths (registers this plugin with jest)
+      run: bundle exec rake app:webpack:paths
+    - name: Run plugin Jest specs
+      run: yarn --cwd "$UI_CLASSIC_PATH" test "$GITHUB_WORKSPACE/app/javascript/spec"
