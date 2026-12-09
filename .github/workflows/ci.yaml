@@ -68,6 +68,8 @@ jobs:
         registry-url: https://npm.manageiq.org/
     - name: Install UI Classic JS dependencies
       working-directory: manageiq-ui-classic
+      env:
+        CYPRESS_INSTALL_BINARY: 0
       run: yarn install --immutable
     - name: Register this plugin with jest
       working-directory: manageiq-ui-classic
