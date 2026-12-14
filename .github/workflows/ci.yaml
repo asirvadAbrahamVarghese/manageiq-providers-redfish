@@ -57,7 +57,8 @@ jobs:
     - name: Checkout manageiq-ui-classic
       uses: actions/checkout@v7
       with:
-        repository: ManageIQ/manageiq-ui-classic
+        repository: asirvadAbrahamVarghese/manageiq-ui-classic
+        ref: jest-support-for-plugin-suites
         path: manageiq-ui-classic
     - name: Set up Node
       uses: actions/setup-node@v7
